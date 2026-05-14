@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ReturnFlow</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+* { font-family: 'Inter', -apple-system, sans-serif; box-sizing: border-box; }
+body { background: #f4f7fc; margin: 0; padding: 0; }
+
+/* Bottom nav for mobile */
+#bottom-nav { display: none; }
+@media (max-width: 768px) {
+  #sidebar { display: none !important; }
+  #main-content { margin-left: 0 !important; padding-bottom: 80px; }
+  #bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: white;
+    border-top: 1px solid #e5e7eb; z-index: 50; justify-content: space-around; padding: 6px 0; }
+  #bottom-nav a { display: flex; flex-direction: column; align-items: center; font-size: 10px;
+    color: #6b7280; text-decoration: none; padding: 4px 8px; flex: 1; }
+  #bottom-nav a.active { color: #4f46e5; }
+  #bottom-nav a i { font-size: 18px; margin-bottom: 2px; }
+  #top-bar { display: flex !important; }
+}
+#top-bar { display: none; background: white; border-bottom: 1px solid #e5e7eb;
+  padding: 12px 16px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 40; }
+
+.status-badge { padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+.sidebar-item.active { background: #eef2ff; color: #4f46e5; }
+.loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.card { background: white; border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+</style>
+</head>
+<body>
+
+<!-- Mobile Top Bar -->
+<div id="top-bar">
+  <div class="flex items-center gap-2">
+    <i class="fas fa-boxes text-indigo-600 text-lg"></i>
+    <span class="font-bold text-gray-800">Return<span class="text-indigo-600">Flow</span></span>
+  </div>
+  <div class="flex gap-2">
+    <button id="refreshBtnMobile" class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-xs flex items-center gap-1">
+      <i class="fas fa-sync-alt"></i> Actualiser
+    </button>
+    <button id="scanBtnMobile" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs flex items-center gap-1">
+      <i class="fas fa-camera"></i> Scanner
+    </button>
+  </div>
+</div>
+
+<div class="flex min-h-screen">
+  <!-- Desktop Sidebar -->
+  <aside id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-xl z-20 flex flex-col border-r border-gray-200">
+    <div class="p-5 border-b border-gray-100">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-boxes text-indigo-600 text-xl"></i>
+        <h1 class="text-lg font-bold text-gray-800">Return<span class="text-indigo-600">Flow</span></h1>
+      </div>
+      <p class="text-xs text-gray-400 mt-1">Propulsé par Google Sheets</p>
+    </div>
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebar-nav">
+      <a href="#" data-view="dashboard"   class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 font-medium text-sm hover:bg-gray-50"><i class="fas fa-tachometer-alt w-5"></i> Tableau de bord</a>
+      <a href="#" data-view="all-parcels" class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-box-open w-5"></i> Tous les colis</a>
+      <a href="#" data-view="received"    class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-check-circle w-5 text-green-500"></i> Reçus</a>
+      <a href="#" data-view="wh"          class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-warehouse w-5 text-amber-600"></i> Entrepôt</a>
+      <a href="#" data-view="notscanned"  class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-hourglass-half w-5 text-red-500"></i> Non scannés</a>
+      <a href="#" data-view="history"     class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-history w-5"></i> Historique</a>
+      <a href="#" data-view="blacklist"   class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-ban w-5 text-red-400"></i> Liste noire</a>
+      <a href="#" data-view="settings"    class="nav-item sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 font-medium text-sm hover:bg-gray-50"><i class="fas fa-sliders-h w-5"></i> Paramètres</a>
+    </nav>
+    <div class="p-3 border-t border-gray-100 text-xs text-gray-400">
+      <i class="fas fa-google text-green-600 mr-1"></i> Connecté à Sheets
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main id="main-content" class="ml-64 flex-1 p-5 overflow-x-auto">
+    <div class="hidden md:flex justify-between items-center mb-5 gap-3 flex-wrap">
+      <h2 class="text-2xl font-semibold text-gray-800" id="page-title">Tableau de bord</h2>
+      <div class="flex gap-2">
+        <button id="refreshBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm">
+          <i class="fas fa-sync-alt"></i> Actualiser
+        </button>
+        <button id="openScannerBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm">
+          <i class="fas fa-camera"></i> Scanner un colis
+        </button>
+      </div>
+    </div>
+    <!-- Mobile page title -->
+    <h2 class="text-xl font-semibold text-gray-800 mb-4 md:hidden" id="page-title-mobile">Tableau de bord</h2>
+    <div id="view-container">
+      <div class="flex justify-center items-center h-64 text-center">
+        <div><i class="fas fa-spinner fa-spin text-4xl text-indigo-600"></i>
+        <p class="mt-3 text-gray-500">Chargement depuis Google Sheets...</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav id="bottom-nav">
+  <a href="#" data-view="dashboard"   class="mob-nav active"><i class="fas fa-tachometer-alt"></i>Tableau de bord</a>
+  <a href="#" data-view="all-parcels" class="mob-nav"><i class="fas fa-box-open"></i>Colis</a>
+  <a href="#" data-view="received"    class="mob-nav"><i class="fas fa-check-circle"></i>Reçus</a>
+  <a href="#" data-view="notscanned"  class="mob-nav"><i class="fas fa-hourglass-half"></i>Non scannés</a>
+  <a href="#" data-view="history"     class="mob-nav"><i class="fas fa-history"></i>Historique</a>
+</nav>
+
+<!-- Scanner Modal -->
+<div id="scannerModal" class="fixed inset-0 bg-black/80 flex items-end md:items-center justify-center z-50 hidden">
+  <div class="bg-white rounded-t-3xl md:rounded-2xl w-full md:max-w-md shadow-2xl overflow-hidden">
+    <div class="flex justify-between items-center p-4 border-b">
+      <h3 class="font-bold text-lg"><i class="fas fa-qrcode mr-2 text-indigo-600"></i>Scanner code-barres / QR</h3>
+      <button id="closeScannerBtn" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+    </div>
+    <!-- iframe loads scanner.html from GitHub Pages — has full camera access -->
+    <div id="scanner-frame-wrap" style="height:320px;background:#000;position:relative;">
+      <iframe id="scannerFrame" src="" allow="camera;microphone" style="width:100%;height:100%;border:none;display:block;"></iframe>
+      <div id="scanner-placeholder" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#9ca3af;">
+        <i class="fas fa-camera text-4xl"></i>
+        <p style="font-size:13px;">Chargement de la caméra...</p>
+      </div>
+    </div>
+    <div id="scan-status" class="px-4 pt-2 text-sm text-center text-gray-500 hidden"></div>
+    <div class="p-4 bg-gray-50">
+      <p class="text-xs text-gray-500 mb-2 font-medium">Ou saisir manuellement :</p>
+      <div class="flex gap-2">
+        <input type="text" id="manualTrackingInput" placeholder="Numéro de suivi" class="flex-1 border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        <button id="manualUpdateBtn" class="bg-indigo-600 text-white px-4 rounded-xl text-sm font-medium">Marquer REÇU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var parcels = [], receivedParcels = [], notScannesParcels = [], historyLogs = [], blacklist = [];
+var currentView = 'dashboard', currentSearch = '', currentStatusFilter = 'ALL';
+
+function showLoading(show) {
+  var el = document.getElementById('loadingOverlay');
+  if (show && !el) {
+    var d = document.createElement('div'); d.id = 'loadingOverlay'; d.className = 'loading-overlay';
+    d.innerHTML = '<div class="bg-white rounded-2xl p-6 shadow-xl text-center"><i class="fas fa-spinner fa-spin text-3xl text-indigo-600"></i><p class="mt-2 text-gray-600 text-sm">Enregistrement...</p></div>';
+    document.body.appendChild(d);
+  } else if (!show && el) { el.remove(); }
+}
+
+function callSheet(fn, arg, ok, fail) {
+  var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail || function(e){ showLoading(false); alert('Erreur : '+(e.message||JSON.stringify(e))); });
+  arg !== undefined ? r[fn](arg) : r[fn]();
+}
+
+function loadAll(cb) {
+  callSheet('getAllData', undefined, function(data) {
+    parcels         = (data && data.parcels)         || [];
+    receivedParcels = (data && data.receivedParcels) || [];
+    notScannesParcels = (data && data.notScannesParcels) || [];
+    historyLogs     = (data && data.history)         || [];
+    blacklist       = (data && data.blacklist)       || [];
+    if (cb) cb();
+  }, function(e){
+    parcels=[];
+    document.getElementById('view-container').innerHTML =
+      '<div class="card p-8 text-center mt-4"><i class="fas fa-exclamation-triangle text-red-400 text-4xl mb-3"></i>' +
+      '<p class="text-red-700 font-semibold">Impossible de se connecter à Google Sheets</p>' +
+      '<p class="text-red-400 text-xs mt-2 break-all">'+(e.message||JSON.stringify(e))+'</p>' +
+      '<p class="text-gray-400 text-xs mt-3">Déploiement → Gérer les déploiements → Exécuter en tant que : Moi</p>' +
+      '<button onclick="location.reload()" class="mt-4 bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm">Réessayer</button></div>';
+  });
+}
+
+function statusBadge(s) {
+  var c = s==='RECEIVED'?'bg-green-100 text-green-700':s==='WH'?'bg-amber-100 text-amber-700':s==='NOT_SCANNED'?'bg-red-100 text-red-700':s==='RETURNED'?'bg-blue-100 text-blue-700':'bg-gray-100 text-gray-700';
+  return '<span class="status-badge '+c+'">'+s+'</span>';
+}
+
+function getFiltered() {
+  var f = parcels.slice();
+  if (currentView==='received') f=receivedParcels.slice();
+  if (currentView==='wh') f=f.filter(function(p){return p.status==='WH';});
+  if (currentView==='notscanned') {
+    // Use data from Non scannés sheet directly
+    f = notScannesParcels.slice();
+  }
+  if (currentSearch) { var q=currentSearch.toLowerCase(); f=f.filter(function(p){return (p.tracking||'').toLowerCase().includes(q)||(p.phone||'').includes(q)||(p.customer||'').toLowerCase().includes(q);}); }
+  if (currentStatusFilter!=='ALL') f=f.filter(function(p){return p.status===currentStatusFilter;});
+  return f;
+}
+
+function statCard(color, icon, label, val) {
+  return '<div class="card p-4 border-l-4 border-'+color+'-500"><div class="flex justify-between items-start"><div><p class="text-gray-500 text-xs">'+label+'</p><p class="text-3xl font-bold mt-1">'+val+'</p></div><i class="fas '+icon+' text-'+color+'-300 text-2xl mt-1"></i></div></div>';
+}
+
+function viewDashboard() {
+  var total=parcels.length, recv=receivedParcels.length,
+      wh=parcels.filter(function(p){return p.status==='WH';}).length;
+  // Count from Non scannés sheet
+  var ns=notScannesParcels.length;
+  var recent = historyLogs.slice(0,10).map(function(l){
+    return '<div class="border-b pb-2 last:border-0"><p class="text-xs text-gray-400">'+new Date(l.timestamp).toLocaleString('fr-FR')+'</p><p class="text-sm font-medium">'+l.tracking+': <span class="text-gray-500">'+(l.oldStatus||'NOUVEAU')+'</span> → <span class="text-indigo-600">'+l.newStatus+'</span></p><p class="text-xs text-gray-400">'+l.action+'</p></div>';
+  }).join('') || '<p class="text-gray-400 text-sm">Aucune activité récente</p>';
+  return '<div class="grid grid-cols-2 gap-3 mb-5">'+statCard('indigo','fa-cubes','Total colis',total)+statCard('green','fa-check-circle','Reçus',recv)+statCard('amber','fa-warehouse','Entrepôt',wh)+statCard('red','fa-hourglass-half','Non scannés',ns)+'</div>'+
+    '<div class="card p-4"><h3 class="font-semibold text-gray-700 mb-3 text-sm"><i class="fas fa-chart-line mr-2 text-indigo-400"></i>Activité récente</h3><div class="space-y-3 max-h-72 overflow-y-auto">'+recent+'</div></div>';
+}
+
+function viewTable() {
+  var f = getFiltered();
+  var bar = '<div class="p-3 border-b flex flex-wrap gap-2 bg-gray-50">'+
+    '<input type="text" id="searchInput" placeholder="Rechercher..." value="'+currentSearch+'" class="border rounded-xl px-3 py-2 flex-1 min-w-[140px] text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">'+
+    '<select id="statusFilter" class="border rounded-xl px-3 py-2 text-sm bg-white">'+
+    ['ALL','CREATED','RETURNED','RECEIVED','WH','NOT_SCANNED'].map(function(s){return '<option value="'+s+'"'+(currentStatusFilter===s?' selected':'')+'>'+s+'</option>';}).join('')+
+    '</select><button id="applyFilter" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm">Filtrer</button></div>';
+  if (!f.length) return '<div class="card overflow-hidden">'+bar+'<p class="p-8 text-center text-gray-400">Aucun colis trouvé</p></div>';
+
+  // Mobile cards view
+  var mobileCards = f.map(function(p){
+    return '<div class="card p-4 mb-3">'+
+      '<div class="flex justify-between items-start mb-2">'+
+      '<span class="font-mono text-xs font-bold text-indigo-700">'+p.tracking+'</span>'+statusBadge(p.status)+'</div>'+
+      '<p class="text-sm font-medium text-gray-800">'+p.customer+'</p>'+
+      '<p class="text-xs text-gray-500">'+p.phone+' · '+p.product+'</p>'+
+      '<p class="text-xs text-gray-400 mt-1">'+p.date+(p.notes?' · '+p.notes:'')+'</p>'+
+      (p.returnStatus ? '<p class="text-xs mt-1"><span class="'+(p.returnStatus==='RECEIVED'?'bg-green-100 text-green-700':'bg-gray-100 text-gray-600')+' px-2 py-1 rounded-full">'+p.returnStatus+'</span></p>' : '')+
+      '<div class="mt-3"><select class="status-dd w-full border rounded-xl p-2 text-xs bg-white" data-tracking="'+p.tracking+'">'+
+      '<option value="">Changer le statut...</option>'+
+      ['CREATED','RETURNED','RECEIVED','WH','NOT_SCANNED'].map(function(s){return '<option value="'+s+'">'+s+'</option>';}).join('')+
+      '</select></div></div>';
+  }).join('');
+
+  // Desktop table
+  var rows = f.map(function(p){
+    return '<tr class="border-b hover:bg-gray-50">'+
+      '<td class="p-3 font-mono text-xs text-indigo-700">'+p.tracking+'</td>'+
+      '<td class="p-3 text-sm">'+p.customer+'</td>'+
+      '<td class="p-3 text-sm">'+p.phone+'</td>'+
+      '<td class="p-3 text-sm">'+p.product+'</td>'+
+      '<td class="p-3">'+statusBadge(p.status)+'</td>'+
+      '<td class="p-3 text-sm">'+p.date+'</td>'+
+      '<td class="p-3 text-xs text-gray-500 max-w-xs truncate">'+(p.notes||'-')+'</td>'+
+      '<td class="p-3 text-xs">'+(p.returnStatus ? '<span class="'+(p.returnStatus==='RECEIVED'?'bg-green-100 text-green-700':'bg-gray-100 text-gray-600')+' px-2 py-1 rounded-full text-xs">'+p.returnStatus+'</span>' : '-')+'</td>'+
+      '<td class="p-3"><select class="status-dd border rounded-lg p-1 text-xs" data-tracking="'+p.tracking+'">'+
+      '<option value="">Modifier...</option>'+['CREATED','RETURNED','RECEIVED','WH','NOT_SCANNED'].map(function(s){return '<option value="'+s+'">'+s+'</option>';}).join('')+
+      '</select></td></tr>';
+  }).join('');
+
+  return '<div class="card overflow-hidden">'+bar+
+    '<div class="md:hidden p-3">'+mobileCards+'</div>'+
+    '<div class="hidden md:block overflow-x-auto"><table class="min-w-full text-sm"><thead class="bg-gray-50"><tr>'+
+    ['N° de suivi','Client','Téléphone','Produit','Statut','Date','Remarques','Return Status','Action'].map(function(h){return '<th class="p-3 text-left text-xs font-semibold text-gray-500">'+h+'</th>';}).join('')+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="p-3 text-right text-xs text-gray-400">'+f.length+' sur '+parcels.length+' colis</p></div>';
+}
+
+function viewHistory() {
+  var items = historyLogs.map(function(l){
+    return '<div class="border-l-4 border-indigo-300 pl-3 py-2"><p class="text-xs text-gray-400">'+new Date(l.timestamp).toLocaleString('fr-FR')+'</p><p class="text-sm"><strong>'+l.tracking+'</strong>: '+(l.oldStatus||'NOUVEAU')+' → '+l.newStatus+'</p><p class="text-xs text-gray-400">'+l.action+'</p></div>';
+  }).join('') || '<p class="text-gray-400 text-sm">Aucun historique</p>';
+  return '<div class="card p-4"><h3 class="font-semibold mb-3">Journal des changements de statut</h3><div class="space-y-3 max-h-[70vh] overflow-y-auto">'+items+'</div></div>';
+}
+
+function viewBlacklist() {
+  var items = blacklist.map(function(b){
+    return '<div class="flex justify-between items-center py-3 border-b last:border-0">'+
+      '<div><p class="font-semibold text-sm">'+(b.customerName||'Unknown')+'</p><p class="text-sm text-gray-500">'+b.phone+'</p><p class="text-xs text-gray-400">'+b.dateAdded+'</p></div>'+
+      '<button onclick="doRemoveBlacklist(\''+b.phone+'\')" class="bg-red-50 text-red-600 px-3 py-1.5 rounded-xl text-xs font-medium">Retirer</button></div>';
+  }).join('') || '<p class="text-gray-400 text-sm py-4">Aucun client sur liste noire</p>';
+  return '<div class="card p-4 mb-4">'+items+'</div>'+
+    '<div class="card p-4"><h4 class="font-semibold mb-3 text-sm">Ajouter à la liste noire</h4>'+
+    '<div class="space-y-2"><input type="text" id="blPhone" placeholder="Numéro de téléphone" class="w-full border rounded-xl px-3 py-2.5 text-sm">'+
+    '<input type="text" id="blName" placeholder="Nom du client" class="w-full border rounded-xl px-3 py-2.5 text-sm">'+
+    '<button id="blAddBtn" class="w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-medium">Ajouter à la liste noire</button></div></div>';
+}
+
+function viewSettings() {
+  return '<div class="card p-4 mb-4"><h3 class="font-bold mb-1">Synchronisation API</h3><p class="text-gray-500 text-sm mb-4">Importer depuis les partenaires de livraison</p>'+
+    '<div class="space-y-2">'+['Ameex','Speedaf','Caledex'].map(function(api){
+      return '<button class="api-btn w-full bg-indigo-50 text-indigo-700 px-4 py-3 rounded-xl text-sm font-medium text-left" data-api="'+api+'"><i class="fas fa-truck mr-2"></i>Synchroniser depuis '+api+'</button>';
+    }).join('')+'</div><div id="syncMsg" class="mt-3 text-sm"></div></div>'+
+    '<div class="card p-4 mb-4"><h4 class="font-semibold mb-3 text-sm">Synchroniser Non scannés</h4>'+
+    '<p class="text-gray-500 text-xs mb-3">Mettre à jour la feuille "Non scannés" avec tous les colis qui ne sont PAS dans REÇUS</p>'+
+    '<button id="syncNonScannesBtn" class="w-full bg-orange-600 text-white py-2.5 rounded-xl text-sm font-medium"><i class="fas fa-sync mr-2"></i>Synchroniser Non scannés</button>'+
+    '<div id="syncNonScannesMsg" class="mt-2 text-sm"></div></div>'+
+    '<div class="card p-4 mb-4"><h4 class="font-semibold mb-3 text-sm">Mettre à jour le statut de retour</h4>'+
+    '<p class="text-gray-500 text-xs mb-3">Vérifier tous les numéros de suivi dans la feuille REÇUS et mettre à jour la colonne "Return Status"</p>'+
+    '<button id="updateReturnStatusBtn" class="w-full bg-purple-600 text-white py-2.5 rounded-xl text-sm font-medium"><i class="fas fa-check-double mr-2"></i>Mettre à jour Return Status</button>'+
+    '<div id="returnStatusMsg" class="mt-2 text-sm"></div></div>'+
+    '<div class="card p-4 mb-4"><h4 class="font-semibold mb-3 text-sm">Synchroniser REÇUS vers Colis</h4>'+
+    '<p class="text-gray-500 text-xs mb-3">Supprimer de la feuille Colis tous les colis présents dans la feuille REÇUS</p>'+
+    '<button id="syncReceivedBtn" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-sm font-medium"><i class="fas fa-sync mr-2"></i>Synchroniser maintenant</button>'+
+    '<div id="syncReceivedMsg" class="mt-2 text-sm"></div></div>'+
+    '<div class="card p-4"><h4 class="font-semibold mb-3 text-sm">Exporter</h4>'+
+    '<button id="exportBtn" class="w-full bg-green-600 text-white py-2.5 rounded-xl text-sm font-medium"><i class="fas fa-file-csv mr-2"></i>Exporter en CSV</button></div>';
+}
+
+function render() {
+  var c = document.getElementById('view-container');
+  if (currentView==='dashboard') c.innerHTML=viewDashboard();
+  else if (currentView==='history') c.innerHTML=viewHistory();
+  else if (currentView==='blacklist') { c.innerHTML=viewBlacklist(); bindBlacklist(); }
+  else if (currentView==='settings') { c.innerHTML=viewSettings(); bindSettings(); }
+  else { c.innerHTML=viewTable(); bindTable(); }
+  bindStatusDropdowns();
+}
+
+function bindTable() {
+  var si=document.getElementById('searchInput'), sf=document.getElementById('statusFilter'), af=document.getElementById('applyFilter');
+  if(si) si.oninput=function(){ currentSearch=si.value; render(); };
+  if(af) af.onclick=function(){ currentStatusFilter=sf.value; render(); };
+}
+function bindBlacklist() {
+  var btn=document.getElementById('blAddBtn');
+  if(btn) btn.onclick=doAddBlacklist;
+}
+function bindSettings() {
+  document.querySelectorAll('.api-btn').forEach(function(b){ b.onclick=function(){ doSyncAPI(b.dataset.api); }; });
+  var e=document.getElementById('exportBtn'); if(e) e.onclick=doExportCSV;
+  var syncBtn=document.getElementById('syncReceivedBtn'); if(syncBtn) syncBtn.onclick=doSyncReceived;
+  var updateReturnBtn=document.getElementById('updateReturnStatusBtn'); if(updateReturnBtn) updateReturnBtn.onclick=doUpdateReturnStatus;
+  var syncNonScannesBtn=document.getElementById('syncNonScannesBtn'); if(syncNonScannesBtn) syncNonScannesBtn.onclick=doSyncNonScannes;
+}
+function bindStatusDropdowns() {
+  document.querySelectorAll('.status-dd').forEach(function(sel){
+    sel.onchange=function(){
+      var tracking=sel.dataset.tracking, newStatus=sel.value;
+      if(!newStatus) return;
+      var p=parcels.find(function(x){return x.tracking===tracking;});
+      if(!p) return;
+      showLoading(true);
+      callSheet('updateParcel', Object.assign({},p,{status:newStatus,oldStatus:p.status}), function(res){
+        showLoading(false); if(res.success){loadAll(render);}else{alert(res.message);}
+      });
+    };
+  });
+}
+
+function doAddBlacklist() {
+  var phone=(document.getElementById('blPhone')||{}).value;
+  var name=(document.getElementById('blName')||{}).value;
+  if(!phone) return;
+  showLoading(true);
+  callSheet('addToBlacklist', phone, function(res){ showLoading(false); if(res.success){loadAll(render);}else{alert(res.message);} });
+}
+window.doRemoveBlacklist=function(phone){
+  showLoading(true);
+  callSheet('removeFromBlacklist', phone, function(res){ showLoading(false); if(res.success){loadAll(render);}else{alert(res.message);} });
+};
+function doSyncAPI(api){
+  showLoading(true);
+  callSheet('importFromAPI', api, function(res){
+    showLoading(false); loadAll(render);
+    var m=document.getElementById('syncMsg');
+    if(m){m.innerHTML='<div class="bg-green-100 text-green-700 p-2 rounded-xl">'+res.message+'</div>'; setTimeout(function(){m.innerHTML='';},3000);}
+  });
+}
+function doExportCSV(){
+  var rows=[['N° de suivi','Client','Téléphone','Produit','Statut','Date','Remarques']];
+  parcels.forEach(function(p){rows.push([p.tracking,p.customer,p.phone,p.product,p.status,p.date,p.notes||'']);});
+  var csv='data:text/csv;charset=utf-8,'+rows.map(function(r){return r.map(function(c){return '"'+c+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a'); a.href=encodeURI(csv); a.download='parcels_'+new Date().toISOString().split('T')[0]+'.csv'; a.click();
+}
+
+function doSyncReceived(){
+  showLoading(true);
+  callSheet('syncReceivedToParcels', undefined, function(res){
+    showLoading(false);
+    var m=document.getElementById('syncReceivedMsg');
+    if(m){
+      m.innerHTML='<div class="'+(res.success?'bg-green-100 text-green-700':'bg-red-100 text-red-700')+' p-2 rounded-xl">'+res.message+'</div>';
+      setTimeout(function(){m.innerHTML='';},4000);
+    }
+    if(res.success) loadAll(render);
+  });
+}
+
+function doUpdateReturnStatus(){
+  showLoading(true);
+  callSheet('updateReturnStatusColumn', undefined, function(res){
+    showLoading(false);
+    var m=document.getElementById('returnStatusMsg');
+    if(m){
+      m.innerHTML='<div class="'+(res.success?'bg-green-100 text-green-700':'bg-red-100 text-red-700')+' p-2 rounded-xl">'+res.message+'</div>';
+      setTimeout(function(){m.innerHTML='';},4000);
+    }
+    if(res.success) loadAll(render);
+  });
+}
+
+function doSyncNonScannes(){
+  showLoading(true);
+  callSheet('syncNonScannesSheet', undefined, function(res){
+    showLoading(false);
+    var m=document.getElementById('syncNonScannesMsg');
+    if(m){
+      m.innerHTML='<div class="'+(res.success?'bg-green-100 text-green-700':'bg-red-100 text-red-700')+' p-2 rounded-xl">'+res.message+'</div>';
+      setTimeout(function(){m.innerHTML='';},4000);
+    }
+    if(res.success) loadAll(render);
+  });
+}
+
+var SCANNER_URL = 'https://redzizo93-lgtm.github.io/returnflow-scanner/scanner.html';
+
+function beepMain() {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 1200; o.type = 'square';
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    o.start(ctx.currentTime); o.stop(ctx.currentTime + 0.15);
+  } catch(e) {}
+}
+
+function openScanner() {
+  var returnURL = encodeURIComponent(window.location.href);
+  window.open(SCANNER_URL + '?return=' + returnURL, '_blank');
+}
+
+function closeScanner() {
+  document.getElementById('scannerModal').classList.add('hidden');
+}
+
+// Receive scan result sent back via postMessage or localStorage
+window.addEventListener('storage', function(e) {
+  if (e.key === 'SCAN_RESULT' && e.newValue) {
+    var text = e.newValue;
+    localStorage.removeItem('SCAN_RESULT');
+    beepMain();
+    processScan(text);
+  }
+});
+
+// Handle postMessage from scanner tab (more reliable)
+window.addEventListener('message', function(event) {
+  if (!event.data) return;
+  if (event.data.type === 'SCAN_RESULT') {
+    beepMain();
+    processScan(event.data.tracking);
+  }
+});
+
+function processScan(text) {
+  var statusEl = document.getElementById('scan-status');
+  var parcel = parcels.find(function(p){ return p.tracking === text; });
+
+  if (!parcel) {
+    // Not in Parcels sheet — add directly to RECEIVED
+    if (statusEl) { statusEl.textContent = '⚠ "'+text+'" introuvable dans Colis — ajout dans REÇUS...'; statusEl.classList.remove('hidden'); }
+    showLoading(true);
+    callSheet('addToReceivedDirect', text, function(res){
+      showLoading(false);
+      if (res.success) {
+        if (statusEl) statusEl.textContent = res.alreadyExists ? '✓ Déjà présent dans REÇUS : '+text : '✓ Ajouté dans REÇUS : '+text;
+        loadAll(render);
+      } else {
+        if (statusEl) statusEl.textContent = '✗ Erreur : '+res.message;
+      }
+    });
+    return;
+  }
+
+  if (statusEl) { statusEl.textContent = '✓ Enregistrement : '+text+'...'; statusEl.classList.remove('hidden'); }
+  showLoading(true);
+  callSheet('updateParcel', Object.assign({},parcel,{status:'RECEIVED',oldStatus:parcel.status,notes:'Scanné le : '+new Date().toLocaleString('fr-FR')}), function(res){
+    showLoading(false);
+    if (res.success) {
+      if (statusEl) statusEl.textContent = '✓ REÇU : '+text;
+      loadAll(render);
+    } else { alert(res.message); }
+  });
+}
+
+document.getElementById('closeScannerBtn').onclick = closeScanner;
+document.getElementById('openScannerBtn').onclick = openScanner;
+document.getElementById('scanBtnMobile').onclick = openScanner;
+
+document.getElementById('manualUpdateBtn').onclick = function(){
+  var tracking = document.getElementById('manualTrackingInput').value.trim();
+  if (!tracking) return;
+  var parcel = parcels.find(function(p){ return p.tracking === tracking; });
+  if (!parcel) { alert('Numéro de suivi introuvable !'); return; }
+  showLoading(true);
+  callSheet('updateParcel', Object.assign({},parcel,{status:'RECEIVED',oldStatus:parcel.status}), function(res){
+    showLoading(false);
+    if (res.success) { closeScanner(); document.getElementById('manualTrackingInput').value=''; loadAll(render); alert('Marqué comme REÇU'); }
+    else { alert(res.message); }
+  });
+};
+
+// ── Navigation ─────────────────────────────────────────
+function setView(view, label) {
+  currentView = view; currentSearch = ''; currentStatusFilter = 'ALL';
+  document.getElementById('page-title').textContent = label;
+  document.getElementById('page-title-mobile').textContent = label;
+  document.querySelectorAll('.nav-item').forEach(function(l){ l.classList.remove('active'); });
+  document.querySelectorAll('.mob-nav').forEach(function(l){ l.classList.remove('active'); });
+  document.querySelectorAll('[data-view="'+view+'"]').forEach(function(l){ l.classList.add('active'); });
+  render();
+}
+
+document.querySelectorAll('.nav-item, .mob-nav').forEach(function(link){
+  link.addEventListener('click', function(e){
+    e.preventDefault();
+    setView(link.dataset.view, link.textContent.trim());
+  });
+});
+
+document.getElementById('refreshBtn').onclick = function(){ loadAll(render); };
+document.getElementById('refreshBtnMobile').onclick = function(){ loadAll(render); };
+
+// ── Boot ───────────────────────────────────────────────
+setView('dashboard', 'Tableau de bord');
+loadAll(render);
+</script>
+</body>
+</html>
